@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>
+            Live Crypto Prices
+        </title>
+        <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    </head>
+    <body>
+        <div class="container">
+            {% for key, coin in coins.items() %}
+            <div class="coin-card" id="{{key}}">
+                <div class="price" id="price-{{key}}">Loading...</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <script src="{{ url_for('static', filename='js/app.js')}}"></script>
+    </body>
+</html>
