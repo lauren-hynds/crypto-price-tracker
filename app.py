@@ -29,17 +29,19 @@ def fetch_prices():
     gbp_rate = get_gbp_rate()
     new_prices = {}
     for k, v in COINS.items():
-        #url = f"https://api.binance.com/v3/ticker/price?symbol={v['binance_symbol']}"
-        url = f"https://data-api.binance.vision/api/v3/ticker/price?symbol={v['binance_symbol']}"
+        url = f"https://data-api.binance.vision/api/v3/ticker/24hr?symbol={v['binance_symbol']}"
         try:
             response = requests.get(url, timeout=5)
             response.raise_for_status()
             data = response.json()
             
-            usdt_price = float(data["price"])
-            gbp_price = usdt_price * gbp_rate
+            last_price = float(data["lastPrice"])
+            change_pct = float(data["priceChangePercent"])
 
-            new_prices[k] = {"gbp": round(gbp_price, 2)}
+            new_prices[k] = {
+                "gbp": round(last_price * gbp_rate, 2),
+                "change": round(change_pct, 2)
+                }
         except Exception as e:
             print(f"Error fetching {k}: {e}")
             new_prices[k] = LAST_PRICES.get(k, {"gbp": 0})
@@ -47,13 +49,43 @@ def fetch_prices():
     LAST_PRICES = new_prices
     return LAST_PRICES
     
+def fetch_coingecko():
+    url = "https://api.coingecko.com/api/v3/simple/price"
+    params = {
+        "ids": "bitcoin,ethereum,binancecoin",
+        "vs_currencies": "gbp",
+        "include_24hr_change": "true"
+    }
+
+    r = requests.get(url, params=params, timeout=5)
+    data = r.json()
+
+    return {
+        "BTC": {
+            "gbp": data["bitcoin"]["gbp"],
+            "change": data["bitcoin"]["gbp_24h_change"]
+        },
+        "ETH": {
+            "gbp": data["ethereum"]["gbp"],
+            "change": data["ethereum"]["gbp_24h_change"]
+        },
+        "BNB": {
+            "gbp": data["binancecoin"]["gbp"],
+            "change": data["binancecoin"]["gbp_24h_change"]
+        }
+    }
+
 @app.route("/")
 def home():
     return render_template("index.html", coins=COINS)
 
 @app.route("/prices")
 def prices_api():
-    return jsonify(fetch_prices())
+    try:
+        return jsonify(fetch_prices())
+    except:
+        return fetch_coingecko()
+
 
 if __name__ == "__main__":
     app.run(debug=True)

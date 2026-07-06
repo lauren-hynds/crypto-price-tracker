@@ -10,6 +10,7 @@
         <div class="container">
             {% for key, coin in coins.items() %}
             <div class="coin-card" id="{{key}}">
+                <h2>{{ coin.symbol }}</h2>
                 <div class="price" id="price-{{key}}">Loading...</div>
             </div>
             {% endfor %}
